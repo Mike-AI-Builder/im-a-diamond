@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>鑽石習慣養成工具</title>
+  
+  <!-- 引入 Tailwind CSS 進行排版與樣式設計 -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- 引入 Import Map 來解析 React 和 Lucide Icons 的 ES Module -->
+  <script type="importmap">
+    {
+      "imports": {
+        "react": "https://esm.sh/react@18.2.0",
+        "react-dom/client": "https://esm.sh/react-dom@18.2.0/client",
+        "lucide-react": "https://esm.sh/lucide-react@0.292.0?deps=react@18.2.0"
+      }
+    }
+  </script>
+  
+  <!-- 引入 Babel 來讓瀏覽器即時看得懂 JSX 語法 -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    /* 確保底部導覽列在手機瀏覽器上能避開安全區域 (如 iPhone 底部橫條) */
+    .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+    /* 隱藏滾動條但保持可以滾動 */
+    ::-webkit-scrollbar { display: none; }
+    body { -ms-overflow-style: none; scrollbar-width: none; background-color: #f8fafc; }
+  </style>
+</head>
+<body>
+  <!-- 這裡是 React App 會被渲染進去的地方 -->
+  <div id="root"></div>
+
+  <!-- React 程式碼開始 -->
+  <script type="text/babel" data-type="module">
+    import React, { useState } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import { Home, Sun, Moon, CheckCircle2, Circle, Diamond, RefreshCw, Award, Target, User, Heart, Briefcase, Users, Star, BookOpen } from 'lucide-react';
+
+    // --- 資料定義 ---
+    const morningTasks = [
+      {
+        category: '自我價值感', icon: <User size={18} />,
+        items: ['相信自己', '鬆弛感']
+      },
+      {
+        category: '學習成長', icon: <BookOpen size={18} />,
+        items: ['空杯心態', '主動選擇學習對象、來源', '認真看待每次上台機會', 'AI first，嘗試用AI解決各種問題', '持續培養好習慣']
+      },
+      {
+        category: '家庭／親密關係', icon: <Heart size={18} />,
+        items: ['照顧家人健康', '珍惜相處時間', '在外人面前給予稱讚']
+      },
+      {
+        category: '專業', icon: <Briefcase size={18} />,
+        items: ['形象']
+      },
+      {
+        category: '人品', icon: <Star size={18} />,
+        items: ['誠實', '謙虛', '孝順父母', '己所不欲，勿施於人', '歸功給團隊、老師']
+      },
+      {
+        category: '堅持／接觸人數', icon: <Users size={18} />,
+        items: ['隨時開口']
+      }
+    ];
+
+    const eveningTasks = [
+      {
+        category: '自我價值感', icon: <User size={18} />,
+        items: ['對自己守信', '抬頭挺胸、姿勢開放', '不假裝、不在意他人對我的看法', '接受讚美', '不討好、不解釋自己', '不比較、知足']
+      },
+      {
+        category: '人際關係', icon: <Users size={18} />,
+        items: ['給予真誠的讚賞與感謝', '不批評、不責備、不抱怨', '記住對方的名字', '做一個好的聆聽者', '真誠的關心他人', '尋求雙贏，先利他再利己', '焦點放在他人身上', '幫助他人']
+      },
+      {
+        category: '健康', icon: <Heart size={18} />,
+        items: ['不抽煙', '避免姿勢不良', '少吃加工食品']
+      },
+      {
+        category: '專業', icon: <Briefcase size={18} />,
+        items: ['服務做到讓人感動', '隨時銷售']
+      },
+      {
+        category: '人品', icon: <Star size={18} />,
+        items: ['準時', '感謝', '做好事']
+      },
+      {
+        category: '堅持／接觸人數', icon: <Target size={18} />,
+        items: ['練習隨時開口']
+      }
+    ];
+
+    // 計算總數
+    const totalMorning = morningTasks.reduce((acc, cat) => acc + cat.items.length, 0);
+    const totalEvening = eveningTasks.reduce((acc, cat) => acc + cat.items.length, 0);
+
+    function App() {
+      const [activeTab, setActiveTab] = useState('home');
+      const [morningCompleted, setMorningCompleted] = useState(new Set());
+      const [eveningCompleted, setEveningCompleted] = useState(new Set());
+
+      // 切換完成狀態
+      const toggleTask = (taskType, taskId) => {
+        if (taskType === 'morning') {
+          const newSet = new Set(morningCompleted);
+          if (newSet.has(taskId)) newSet.delete(taskId);
+          else newSet.add(taskId);
+          setMorningCompleted(newSet);
+        } else {
+          const newSet = new Set(eveningCompleted);
+          if (newSet.has(taskId)) newSet.delete(taskId);
+          else newSet.add(taskId);
+          setEveningCompleted(newSet);
+        }
+      };
+
+      // 重置今天進度
+      const resetToday = () => {
+        if (window.confirm('確定要清除今天的紀錄，開啟新的一天嗎？')) {
+          setMorningCompleted(new Set());
+          setEveningCompleted(new Set());
+        }
+      };
+
+      // 渲染清單組件
+      const renderTaskList = (tasks, completedSet, taskType) => {
+        return (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            {tasks.map((group, gIndex) => (
+              <div key={gIndex} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div className="bg-cyan-50/50 px-4 py-3 border-b border-cyan-100 flex items-center text-cyan-800 font-medium">
+                  <span className="mr-2 text-cyan-600">{group.icon}</span>
+                  {group.category}
+                </div>
+                <div className="divide-y divide-slate-50">
+                  {group.items.map((item, iIndex) => {
+                    const taskId = `${group.category}-${item}`;
+                    const isCompleted = completedSet.has(taskId);
+                    return (
+                      <button
+                        key={iIndex}
+                        onClick={() => toggleTask(taskType, taskId)}
+                        className={`w-full text-left px-4 py-3.5 flex items-center transition-colors active:bg-slate-50 ${
+                          isCompleted ? 'bg-slate-50/50' : 'bg-white'
+                        }`}
+                      >
+                        <div className="mr-3 flex-shrink-0">
+                          {isCompleted ? (
+                            <CheckCircle2 className="text-cyan-500" size={24} />
+                          ) : (
+                            <Circle className="text-slate-300" size={24} />
+                          )}
+                        </div>
+                        <span className={`text-base flex-1 transition-all ${isCompleted ? 'text-slate-400 line-through' : 'text-slate-700'}`}>
+                          {item}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+        );
+      };
+
+      // 渲染首頁
+      const renderHome = () => {
+        const morningPercent = totalMorning === 0 ? 0 : Math.round((morningCompleted.size / totalMorning) * 100);
+        const eveningPercent = totalEvening === 0 ? 0 : Math.round((eveningCompleted.size / totalEvening) * 100);
+
+        return (
+          <div className="space-y-6 animate-in fade-in duration-300">
+            {/* 頂部目標卡片 */}
+            <div className="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-3xl p-6 text-white shadow-lg shadow-cyan-200">
+              <div className="flex justify-between items-start mb-4">
+                <div>
+                  <h2 className="text-cyan-100 text-sm font-medium mb-1">終極目標</h2>
+                  <h1 className="text-3xl font-bold flex items-center">
+                    安麗鑽石 <Diamond className="ml-2 fill-cyan-200 text-cyan-100" size={24} />
+                  </h1>
+                </div>
+                <Award size={40} className="text-cyan-200 opacity-80" />
+              </div>
+              <p className="text-cyan-50 text-sm mt-4 leading-relaxed">
+                透過每日持續的微小改變，累積成為巨大的鑽石光芒。
+              </p>
+            </div>
+
+            {/* 進度卡片 */}
+            <div className="grid grid-cols-2 gap-4">
+              <div 
+                onClick={() => setActiveTab('morning')}
+                className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 active:scale-95 transition-transform cursor-pointer"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="p-2 bg-amber-50 rounded-xl">
+                    <Sun className="text-amber-500" size={24} />
+                  </div>
+                  <span className="text-xs font-bold text-slate-400">{morningPercent}%</span>
+                </div>
+                <h3 className="font-bold text-slate-800 mb-1">早晨提醒</h3>
+                <p className="text-xs text-slate-500">{morningCompleted.size} / {totalMorning} 已完成</p>
+                {/* 進度條 */}
+                <div className="w-full bg-slate-100 h-1.5 rounded-full mt-3">
+                  <div className="bg-amber-400 h-1.5 rounded-full transition-all duration-500" style={{ width: `${morningPercent}%` }}></div>
+                </div>
+              </div>
+
+              <div 
+                onClick={() => setActiveTab('evening')}
+                className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 active:scale-95 transition-transform cursor-pointer"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="p-2 bg-indigo-50 rounded-xl">
+                    <Moon className="text-indigo-500" size={24} />
+                  </div>
+                  <span className="text-xs font-bold text-slate-400">{eveningPercent}%</span>
+                </div>
+                <h3 className="font-bold text-slate-800 mb-1">晚間覆盤</h3>
+                <p className="text-xs text-slate-500">{eveningCompleted.size} / {totalEvening} 已完成</p>
+                {/* 進度條 */}
+                <div className="w-full bg-slate-100 h-1.5 rounded-full mt-3">
+                  <div className="bg-indigo-500 h-1.5 rounded-full transition-all duration-500" style={{ width: `${eveningPercent}%` }}></div>
+                </div>
+              </div>
+            </div>
+
+            {/* 曼陀羅八大領域 */}
+            <div className="bg-white rounded-2xl p-5 shadow-sm border border-slate-100 mb-8">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="font-bold text-slate-800">八大修練領域</h3>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {['自我價值感', '學習成長', '家庭/親密關係', '專業', '人品', '堅持/接觸人數', '人際關係', '健康'].map((tag, i) => (
+                  <span key={i} className="px-3 py-1.5 bg-slate-50 text-slate-600 text-xs rounded-lg font-medium border border-slate-100">
+                    {tag}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      return (
+        <div className="min-h-screen pb-24 font-sans max-w-md mx-auto relative shadow-2xl bg-slate-50">
+          {/* 頂部導覽列 */}
+          <header className="bg-white/80 backdrop-blur-md sticky top-0 z-10 px-5 py-4 flex justify-between items-center shadow-sm">
+            <h1 className="text-lg font-bold text-slate-800 flex items-center">
+              <Diamond className="text-cyan-500 mr-2" size={20} />
+              {activeTab === 'home' && '鑽石之路'}
+              {activeTab === 'morning' && '早晨心態設定'}
+              {activeTab === 'evening' && '晚間行動覆盤'}
+            </h1>
+            <button 
+              onClick={resetToday}
+              className="p-2 text-slate-400 hover:text-cyan-600 hover:bg-cyan-50 rounded-full transition-colors"
+              title="開啟新的一天 (重置進度)"
+            >
+              <RefreshCw size={18} />
+            </button>
+          </header>
+
+          {/* 主要內容區 */}
+          <main className="p-5">
+            {activeTab === 'home' && renderHome()}
+            {activeTab === 'morning' && renderTaskList(morningTasks, morningCompleted, 'morning')}
+            {activeTab === 'evening' && renderTaskList(eveningTasks, eveningCompleted, 'evening')}
+          </main>
+
+          {/* 底部導覽列 */}
+          <nav className="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-100 pb-safe z-20" style={{ maxWidth: '28rem', margin: '0 auto' }}>
+            <div className="flex justify-around items-center h-16 px-2">
+              <button
+                onClick={() => setActiveTab('home')}
+                className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
+                  activeTab === 'home' ? 'text-cyan-600' : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <Home size={22} className={activeTab === 'home' ? 'fill-cyan-100' : ''} />
+                <span className="text-[10px] font-medium">首頁</span>
+              </button>
+              
+              <button
+                onClick={() => setActiveTab('morning')}
+                className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
+                  activeTab === 'morning' ? 'text-amber-500' : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <Sun size={22} className={activeTab === 'morning' ? 'fill-amber-100' : ''} />
+                <span className="text-[10px] font-medium">早晨</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('evening')}
+                className={`flex flex-col items-center justify-center w-full h-full space-y-1 transition-colors ${
+                  activeTab === 'evening' ? 'text-indigo-500' : 'text-slate-400 hover:text-slate-600'
+                }`}
+              >
+                <Moon size={22} className={activeTab === 'evening' ? 'fill-indigo-100' : ''} />
+                <span className="text-[10px] font-medium">晚間</span>
+              </button>
+            </div>
+          </nav>
+        </div>
+      );
+    }
+
+    // 將 React 元件渲染到 HTML 的 root 容器中
+    const root = createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
